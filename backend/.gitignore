@@ -1,0 +1,58 @@
+# ==============================================================================
+# Environment Variables & Local Secrets
+# ==============================================================================
+.env
+.env.*
+!.env.example
+
+# ==============================================================================
+# Python Cache & Bytecode
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# ==============================================================================
+# Virtual Environments
+# ==============================================================================
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ==============================================================================
+# Deep Learning Weights & Checkpoints
+# Ignore all model weight files, specifically including U-Net & DenseNet checkpoints
+# ==============================================================================
+models/*.pth
+models/*.h5
+models/*.bin
+models/*.onnx
+*.weights.h5
+lung_unet_resnet50.weights.h5
+tb_densenet_checkpoint.pth
+
+# Keep the models folder directory structure in Git
+!models/.gitkeep
+
+# ==============================================================================
+# OS & IDE System Files
+# ==============================================================================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# ==============================================================================
+# Logs, Temporary Uploads & Output Artifacts
+# ==============================================================================
+*.log
+logs/
+tmp/
+*.tmp
+test_outputs/

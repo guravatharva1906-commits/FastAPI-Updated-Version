@@ -1,0 +1,14 @@
+services:
+  tb-cad-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tb-screening-cad
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./backend/models:/app/models:ro
+      - ./frontend:/frontend:ro
+    restart: unless-stopped

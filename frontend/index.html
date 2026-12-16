@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TB Screening CAD Workstation — U-Net + DenseNet-121</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand-dot" id="apiStatusDot"></span>
+      <span class="brand-title">TB Screening CAD Workstation</span>
+      <span class="status-chip" id="apiStatusText">Checking backend...</span>
+    </div>
+    <div class="topbar-right">
+      <label class="inline-field" title="Backend API base URL">
+        <span>API</span>
+        <input type="text" id="apiBaseInput" value="" placeholder="http://127.0.0.1:8000" />
+      </label>
+      <label class="inline-field" title="Optional Grok / xAI / Groq API Key override for testing">
+        <span>Grok Key</span>
+        <input type="password" id="grokKeyInput" placeholder="Optional override (uses .env if empty)" autocomplete="off" />
+      </label>
+      <button type="button" class="btn-ghost" id="btnCheckHealth">Refresh</button>
+    </div>
+  </header>
+
+  <main class="workstation-grid">
+    <!-- LEFT COLUMN -->
+    <aside class="left-col">
+      <!-- Upload Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">UPLOAD A SCAN</h2>
+          <span class="status-badge ready" id="uploadStatusBadge">Ready</span>
+        </div>
+
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload chest radiograph">
+          <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.webp" hidden />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <path d="M21 15l-5-5L5 21" />
+            </svg>
+          </div>
+          <div class="dropzone-filename" id="fileNameLabel">Drop chest X-ray or click to browse</div>
+          <div class="dropzone-meta" id="fileMetaLabel">PNG, JPG, BMP, TIFF · PA / AP Radiograph</div>
+        </div>
+
+        <button type="button" class="btn-primary" id="btnAnalyse" disabled>
+          <span class="btn-sparkle" aria-hidden="true">✦</span>
+          <span id="btnAnalyseText">Analyse Scan</span>
+        </button>
+        <div class="error-banner" id="errorBanner" hidden></div>
+      </section>
+
+      <!-- Diagnostic Insights Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">DIAGNOSTIC INSIGHTS</h2>
+          <span class="muted-tag">CAD v4.2</span>
+        </div>
+
+        <div class="insight-block">
+          <div class="field-label">CLASSIFICATION FINDING</div>
+          <div class="classification-finding" id="classificationFinding">Awaiting scan analysis</div>
+          <div class="classification-sub" id="classificationSub">Upload a chest radiograph and click Analyse Scan.</div>
+        </div>
+
+        <div class="metrics-row">
+          <div class="metric-cell">
+            <div class="field-label">CONFIDENCE SCORE</div>
+            <div class="metric-value" id="confidenceValue">—</div>
+            <div class="metric-sub" id="tbProbSub">TB Prob: —</div>
+          </div>
+          <div class="metric-cell">
+            <div class="field-label">PRIMARY REGION</div>
+            <div class="metric-value region-val" id="primaryRegionValue">—</div>
+          </div>
+        </div>
+
+        <div class="summary-block">
+          <div class="summary-header">
+            <span class="field-label">AI SUMMARY</span>
+            <span class="provider-pill" id="summaryProviderPill" hidden>—</span>
+          </div>
+          <div class="summary-box" id="aiSummaryBox">
+            Clinical summary from Grok AI and U-Net / DenseNet-121 Grad-CAM localization will appear here after analysis.
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT COLUMN -->
+    <section class="right-col">
+      <div class="card main-viewer-card">
+        <div class="card-header">
+          <div class="title-with-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 2 7 12 12 22 7 12 2" />
+              <polyline points="2 17 12 22 22 17" />
+              <polyline points="2 12 12 17 22 12" />
+            </svg>
+            <h2 class="card-title">RADIOGRAPH &amp; AI HEATMAP EXPLANATION</h2>
+          </div>
+          <span class="muted-tag" id="scanSpecTag">PA View · Ready</span>
+        </div>
+
+        <!-- Controls & Legend Bar -->
+        <div class="controls-bar">
+          <div class="mode-tabs" role="tablist" aria-label="Explanation view mode">
+            <button type="button" class="mode-tab active" data-mode="heatmap" role="tab" aria-selected="true">Heatmap + ROI</button>
+            <button type="button" class="mode-tab" data-mode="contours" role="tab" aria-selected="false">Contours Only</button>
+            <button type="button" class="mode-tab" data-mode="thermal" role="tab" aria-selected="false">Thermal Only</button>
+          </div>
+
+          <div class="sliders-group">
+            <label class="slider-item">
+              <span class="slider-name">Opacity</span>
+              <input type="range" id="opacitySlider" min="10" max="100" step="5" value="75" />
+              <span class="slider-val" id="opacityVal">75%</span>
+            </label>
+            <label class="slider-item">
+              <span class="slider-name">Threshold τ</span>
+              <input type="range" id="tauSlider" min="0.15" max="0.80" step="0.05" value="0.40" />
+              <span class="slider-val" id="tauVal">0.40</span>
+            </label>
+          </div>
+
+          <div class="legend-group">
+            <span class="legend-item">
+              <span class="legend-dot mask-dot" id="legendMaskDot"></span>
+              <span>U-Net Mask</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot roi-dot" id="legendRoiDot"></span>
+              <span id="legendRoiText">Normal (0 Abnormal ROIs)</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Side-by-side Scan Viewers -->
+        <div class="viewers-grid">
+          <div class="viewer-frame">
+            <div class="viewer-placeholder" id="origPlaceholder">
+              <span>Original Radiograph</span>
+              <small>CLAHE-enhanced PA scan appears here</small>
+            </div>
+            <img id="origImage" alt="Original chest radiograph" hidden />
+          </div>
+
+          <div class="viewer-frame">
+            <div class="viewer-placeholder" id="heatPlaceholder">
+              <span>Grad-CAM · U-Net ROI</span>
+              <small>Color-coded U-Net mask &amp; intrapulmonary ROIs appear here</small>
+            </div>
+            <img id="heatImage" alt="Grad-CAM U-Net ROI overlay" hidden />
+            <div class="render-spinner" id="renderSpinner" hidden>Updating overlay...</div>
+          </div>
+        </div>
+
+        <!-- ROI Breakdown Cards -->
+        <div class="roi-cards-grid" id="roiCardsGrid">
+          <div class="roi-card placeholder-card">
+            <div class="roi-card-top">
+              <span class="roi-title"><span class="roi-dot-sm neutral"></span> Intrapulmonary Localization</span>
+              <span class="roi-score-tag">IDLE</span>
+            </div>
+            <div class="roi-card-bottom">
+              <span>Extrapulmonary activations outside U-Net lung mask are automatically suppressed.</span>
+            </div>
+          </div>
+          <div class="roi-card placeholder-card">
+            <div class="roi-card-top">
+              <span class="roi-title"><span class="roi-dot-sm neutral"></span> Extrapulmonary Filter · Ready</span>
+              <span class="roi-score-tag">MASKED</span>
+            </div>
+            <div class="roi-card-bottom">
+              <span>Normal: Green · Exam Req: Yellow · TB Positive: Red</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <div class="actions-footer">
+          <button type="button" class="btn-secondary" id="btnInspectJson" disabled>Inspect API JSON</button>
+          <button type="button" class="btn-primary btn-save" id="btnSaveQueue" disabled>
+            <span aria-hidden="true">✓</span> Done &amp; Save to Workstation Queue
+          </button>
+        </div>
+      </div>
+
+      <!-- Workstation Queue / Test History -->
+      <section class="card queue-card" id="queueCard" hidden>
+        <div class="card-header">
+          <h2 class="card-title">WORKSTATION QUEUE</h2>
+          <button type="button" class="btn-ghost" id="btnClearQueue">Clear</button>
+        </div>
+        <div class="queue-list" id="queueList"></div>
+      </section>
+    </section>
+  </main>
+
+  <!-- JSON Inspector Modal -->
+  <div class="modal-backdrop" id="jsonModal" hidden>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="jsonModalTitle">
+      <div class="modal-header">
+        <h3 id="jsonModalTitle">/predict Endpoint JSON Response</h3>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="btnCopyJson">Copy JSON</button>
+          <button type="button" class="btn-ghost" id="btnCloseJson">Close</button>
+        </div>
+      </div>
+      <pre class="json-pre" id="jsonPre"></pre>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

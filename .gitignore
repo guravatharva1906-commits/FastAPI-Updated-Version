@@ -1,0 +1,50 @@
+# ==============================================================================
+# Environment Variables & Local Secrets
+# ==============================================================================
+.env
+.env.*
+backend/.env
+backend/.env.*
+!.env.example
+!backend/.env.example
+
+# ==============================================================================
+# Python Cache & Virtual Environments
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+backend/venv/
+backend/.venv/
+env/
+ENV/
+
+# ==============================================================================
+# Deep Learning Weights & Checkpoints
+# ==============================================================================
+backend/models/*.pth
+backend/models/*.h5
+backend/models/*.bin
+backend/models/*.onnx
+*.weights.h5
+lung_unet_resnet50.weights.h5
+tb_densenet_checkpoint.pth
+!backend/models/.gitkeep
+
+# ==============================================================================
+# OS, IDE, Logs & Temporary Artifacts
+# ==============================================================================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.log
+logs/
+tmp/
+*.tmp
+test_outputs/
